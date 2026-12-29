@@ -18,15 +18,17 @@ shift
 docker run --rm -v "$PWD:/src:ro" -e ANIMATIONS "$image" bash -euo pipefail -c '
 cd /src
 if command -v dnf >/dev/null; then
-    dnf -y --setopt=install_weak_deps=False install ./dist/linksabbieger-*.noarch.rpm \
-        dbus-daemon desktop-file-utils python3-dbusmock
+    dnf -y --setopt=install_weak_deps=False install ./dist/linksabbieger-*.noarch.rpm dbus-daemon python3-dbusmock
 else
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
-    apt-get -y --no-install-recommends install ./dist/linksabbieger-*.deb \
-        dbus-daemon desktop-file-utils python3-dbusmock
+    apt-get -y --no-install-recommends install ./dist/linksabbieger-*.deb dbus-daemon python3-dbusmock
 fi >/tmp/log 2>&1 || { tail -n 40 /tmp/log; exit 1; }
 gnome-shell --version
+case $(gio mime x-scheme-handler/x-linksabbieger) in
+    *ch.lkmc.Linksabbieger.desktop*) ;;
+    *) echo "The desktop does not know who opens x-linksabbieger:// links"; exit 1 ;;
+esac
 
 mkdir -p /run/dbus
 dbus-daemon --system --fork 2>/dev/null
