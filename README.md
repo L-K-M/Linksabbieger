@@ -31,11 +31,13 @@ You need GNOME 50 or 51, so Fedora 44 or 45, for example, or Ubuntu 26.04 or 26.
 | Fedora | `sudo dnf install ./linksabbieger-*.noarch.rpm` |
 | openSUSE | `sudo zypper install --allow-unsigned-rpm ./linksabbieger-*.noarch.rpm` |
 | Ubuntu | `sudo apt install ./linksabbieger-*.deb` |
-| Others | `gnome-extensions install linksabbieger-*.zip` |
+| Others | `gnome-extensions install --force linksabbieger-*.zip` |
 
 Then log out and back in. After installing the ZIP, also run `gnome-extensions enable linksabbieger@lkmc.ch`, which adds Linksabbieger to the app grid.
 
 Open Linksabbieger from the app grid and click "Turn On" and "Make Default", whichever appears. Your former default browser comes first in the list, and all others that are installed follow. "Choose Browsers…" adds profiles and private windows.
+
+To update, delete the old file, download the newer one and run the same command. Then log out and back in, because GNOME uses the old version until then.
 
 If you had another link chooser, such as Junction, remove it. Junction makes itself the default browser again whenever it starts.
 

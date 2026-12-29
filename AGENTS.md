@@ -9,7 +9,7 @@ A GNOME Shell extension that stands in for the default browser. It asks in an ov
 | Tests without GNOME | `npm test` (Node 22 or newer, no packages) |
 | Tests with GNOME | `tests/gnome/run.sh`, or `tests/gnome/run.sh overlay "short links"` for some of them |
 | Packages | `scripts/build.sh`, or `scripts/build.sh deb rpm` for some of them |
-| Tests with GNOME and the package from `dist/`, in a container | `tests/gnome/container.sh quay.io/fedora/fedora:45` |
+| Tests with GNOME and the package from `dist/`, in a container | `tests/gnome/container.sh quay.io/fedora/fedora:45`, with `ZIP=1` for the ZIP |
 | Try it | `gnome-extensions install --force dist/*.zip`, then log out and back in |
 
 `tests/gnome/run.sh` starts its own headless Shell with an empty home folder and stand-ins for browsers, so it can't touch your session. It needs gnome-shell, gjs and `dbus-run-session` (`dbus-daemon` on Fedora). Run it on every GNOME version in `metadata.json` before adding one there. It needs neither a screen nor a GPU. After changes to timing also run it with `ANIMATIONS=1`.
@@ -42,7 +42,7 @@ A package brings the desktop file, the service and the icon. If the extension is
 
 `scripts/build-deb.sh` decides which files a package installs, and the RPM is made from the `.deb`. `scripts/build-rpm.sh`, `scripts/test-rpm.sh` and `.github/workflows/zai-code-review.yml` are the same in all repos of L-K-M, so don't change them here. There's no Flatpak, because a sandboxed app can't add an extension to the Shell.
 
-CI installs the package on Fedora and Ubuntu and runs the GNOME tests against it. On openSUSE it only installs it. A new GNOME version needs an entry in `metadata.json`, in the matrix in `ci.yml` and in the README.
+CI installs the package on Fedora and Ubuntu and runs the GNOME tests against it, and once against the ZIP. On openSUSE it only installs the package. A new GNOME version needs an entry in `metadata.json`, in the matrix in `ci.yml` and in the README.
 
 For a release, give the entry in `CHANGELOG.md` a version and a date and merge that. Then run `scripts/release.sh X.Y.Z --push` on `main`. It changes the version in `package.json`, `metadata.json` and the README. The tag makes `release.yml` run CI again and publish the packages that passed.
 
@@ -52,6 +52,7 @@ For a release, give the entry in `CHANGELOG.md` a version and a date and merge t
 - `parseLink()` has to agree with browsers about the site, port and path. A test compares it with `URL` on 100,000 odd addresses. GLib converts international names a little differently, so `readHost()` leaves the characters in `DISPUTED` alone, and the overlay shows them encoded. That was checked for every Unicode character with GLib 2.88 and 2.90.
 - What can't be known is `null` and never makes a rule apply. The helper knows neither keys nor windows, and an unfinished condition has no value.
 - A damaged setting must not stop links. The `read…()` functions leave out what makes no sense.
+- Settings outlive versions. After an update the Shell runs the old code until the next login, but the settings window, the helper and the schema are new at once. So never remove a key or change its type: code that reads a missing one fails and loses the link. Anything new in a rule needs a name that older code doesn't know: a condition, a comparison, an action or one of `VALUES`. Then it asks. It overlooks new fields, so these must never change where a link goes.
 - Browsers forget links that come while their first window is on the way, or from several processes that start together. GLib starts one for each link if a browser takes only one, as Firefox does. With four links at once, its Flatpak lost one in half of the cold starts, and Fedora's package in one of 14. So every browser gets one process at a time, see `launcher.js`. Apps that aren't browsers get everything at once, because they may never show a window.
 - IDs of browser entries come from the app and its arguments, so rules find a browser again that was removed and added later. Don't change how they're made.
 - The app's ID stays `ch.lkmc.Linksabbieger`. The setting for the default browser contains it, so with another one links would open somewhere else after an update.
