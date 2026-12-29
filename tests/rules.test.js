@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {parseLink} from '../extension/lib/links.js';
-import {ACTIONS, applies, decide, like, onSite, readOtherwise, readRules, remember} from '../extension/lib/rules.js';
+import {ACTIONS, applies, decide, like, onSite, readOtherwise, readRules, remember, TESTS} from '../extension/lib/rules.js';
 
 const context = {
     app: 'org.example.Mail.desktop',
@@ -165,7 +165,10 @@ test('never opens a browser by a rule that only a newer version understands', ()
 });
 
 test('keeps rules as they were stored', () => {
-    const stored = [{name: 'Work', enabled: false, match: 'any', when: [{test: 'site', op: 'is', value: 'a.example'}], then: {do: 'open', browsers: ['x']}}];
+    const values = {kind: ['file', 'web'], short: ['yes', 'no']};
+    const conditions = Object.entries(TESTS).flatMap(([test, ops]) => ops.flatMap(op => (values[test] ?? ['', 'x']).map(value => ({test, op, value}))));
+    const stored = ['all', 'any', 'none'].flatMap(match => ACTIONS.flatMap(action =>
+        conditions.map((condition, i) => ({name: 'Work', enabled: i % 2 === 0, match, when: [condition], then: {do: action, browsers: ['x']}}))));
     assert.deepEqual(readRules(JSON.stringify(stored)), stored);
 });
 
