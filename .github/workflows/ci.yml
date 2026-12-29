@@ -77,10 +77,6 @@ jobs:
           appstreamcli validate --no-net "$RUNNER_TEMP"/deb/usr/share/metainfo/*.xml
           desktop-file-validate "$RUNNER_TEMP"/deb/usr/share/applications/*.desktop
 
-      # One .rpm serves both, and openSUSE has other package names.
-      - name: Install the .rpm on Fedora and openSUSE
-        run: scripts/test-rpm.sh dist/linksabbieger-*.noarch.rpm gnome-shell --version
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
@@ -110,3 +106,23 @@ jobs:
           path: dist
       # A real Shell without a screen, with the package installed.
       - run: tests/gnome/container.sh ${{ matrix.image }}
+
+  # The same .rpm as for Fedora, but the packages it needs have other names.
+  opensuse:
+    name: The .rpm on openSUSE
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      # openSUSE puts its image on Docker Hub too, for when its own server is down.
+      - run: |
+          image=registry.opensuse.org/opensuse/tumbleweed
+          docker pull --quiet "$image" || image=docker.io/opensuse/tumbleweed
+          RPM_TEST_IMAGES=$image scripts/test-rpm.sh dist/linksabbieger-*.noarch.rpm gnome-shell --version

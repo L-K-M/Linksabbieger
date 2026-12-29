@@ -42,7 +42,7 @@ A package brings the desktop file, the service and the icon. If the extension is
 
 `scripts/build-deb.sh` decides which files a package installs, and the RPM is made from the `.deb`. `scripts/build-rpm.sh`, `scripts/test-rpm.sh` and `.github/workflows/zai-code-review.yml` are the same in all repos of L-K-M, so don't change them here. There's no Flatpak, because a sandboxed app can't add an extension to the Shell.
 
-CI installs the package on every supported system and runs the GNOME tests against it. A new GNOME version needs an entry in `metadata.json`, in the matrix in `ci.yml` and in the README.
+CI installs the package on Fedora and Ubuntu and runs the GNOME tests against it. On openSUSE it only installs it. A new GNOME version needs an entry in `metadata.json`, in the matrix in `ci.yml` and in the README.
 
 For a release, give the entry in `CHANGELOG.md` a version and a date and merge that. Then run `scripts/release.sh X.Y.Z --push` on `main`. It changes the version in `package.json`, `metadata.json` and the README. The tag makes `release.yml` run CI again and publish the packages that passed.
 
@@ -75,7 +75,7 @@ For a release, give the entry in `CHANGELOG.md` a version and a date and merge t
 - `GioUnix.DesktopAppInfo.new_from_keyfile()` makes an app without an ID, so its systemd scope is named after the program.
 - GTK's `activate()` on a button waits 250 ms before it clicks. Tests emit `clicked`.
 - Firefox 162 keeps profiles in `~/.config/mozilla/firefox`, older versions in `~/.mozilla/firefox`. The profiles in its own menu are in a database in `Profile Groups`, whose name is `StoreID` in `profiles.ini`. They open with `--profile PATH`.
-- A Flatpak can't see the profiles of the same browser from another package, and inside it `~/.mozilla` is what's in `~/.var/app/ID/.mozilla` outside. A running Firefox answers only to the path of its profile as it knows it itself, so `profileFolders()` has both.
+- A Flatpak can't see the profiles of the same browser from another package, and inside it `~/.mozilla` is what's in `~/.var/app/ID/.mozilla` outside. A running Firefox answers only to the path of its profile as it knows it itself, so `profileFolders()` has both. Snaps have their profiles in `~/snap/NAME/common`, under the same path inside and outside.
 - Chrome, Brave and Edge install two desktop files. The hidden one claims links too, so a list of browsers needs `should_show()`.
 
 <!-- shared-rules:start -->
