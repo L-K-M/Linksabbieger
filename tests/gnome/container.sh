@@ -1,0 +1,39 @@
+#!/bin/bash
+# Installs the package from dist/ in a container and runs the tests that need
+# GNOME against it, as an ordinary user. Needs Docker.
+#
+#   tests/gnome/container.sh IMAGE [arguments for run.sh]
+#
+# IMAGE is for example quay.io/fedora/fedora:45 or ubuntu:26.04.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+image=$1
+shift
+
+# Without recommended packages: those that ours asks for have to suffice. The
+# others are for the tests. A container has no system bus and no login service,
+# and the Shell doesn't start without them. Its own tests use dbusmock too.
+# shellcheck disable=SC2016 # for the shell in the container
+docker run --rm -v "$PWD:/src:ro" -e ANIMATIONS "$image" bash -euo pipefail -c '
+cd /src
+if command -v dnf >/dev/null; then
+    dnf -y --setopt=install_weak_deps=False install ./dist/linksabbieger-*.noarch.rpm \
+        dbus-daemon desktop-file-utils python3-dbusmock
+else
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get -y --no-install-recommends install ./dist/linksabbieger-*.deb \
+        dbus-daemon desktop-file-utils python3-dbusmock
+fi >/tmp/log 2>&1 || { tail -n 40 /tmp/log; exit 1; }
+gnome-shell --version
+
+mkdir -p /run/dbus
+dbus-daemon --system --fork 2>/dev/null
+python3 -m dbusmock --system --template logind >/dev/null 2>&1 &
+until busctl --system status org.freedesktop.login1 >/dev/null 2>&1; do sleep 0.1; done
+
+useradd linksabbieger
+export INSTALLED=1
+exec setpriv --reuid linksabbieger --regid linksabbieger --init-groups tests/gnome/run.sh "$@"
+' bash "$@"

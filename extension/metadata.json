@@ -1,0 +1,9 @@
+{
+  "uuid": "linksabbieger@lkmc.ch",
+  "name": "Linksabbieger",
+  "description": "Choose which browser opens a link, in an overlay at the pointer, or let rules decide.",
+  "url": "https://github.com/L-K-M/Linksabbieger",
+  "version-name": "0.1.0",
+  "shell-version": ["50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.linksabbieger"
+}

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.linksabbieger" path="/org/gnome/shell/extensions/linksabbieger/">
+    <key name="browsers" type="s">
+      <default>''</default>
+      <summary>Browsers to choose from, favourite first</summary>
+      <description>A JSON list of {id, app, name, args, badge}. While it is empty, all installed browsers are offered.</description>
+    </key>
+    <key name="rules" type="s">
+      <default>''</default>
+      <summary>Rules, the first that applies wins</summary>
+      <description>A JSON list of {name, enabled, match, when: [{test, op, value}], then: {do, browsers}}. See lib/rules.js.</description>
+    </key>
+    <key name="otherwise" type="s">
+      <default>'{"do":"ask"}'</default>
+      <summary>What happens to links without a rule</summary>
+      <description>A JSON object like "then" in a rule.</description>
+    </key>
+    <key name="previous-default" type="s">
+      <default>''</default>
+      <summary>Desktop file ID of the default browser before Linksabbieger</summary>
+    </key>
+    <key name="icon-size" type="i">
+      <range min="32" max="96"/>
+      <default>48</default>
+      <summary>Size of the browser icons in the overlay</summary>
+    </key>
+    <key name="show-names" type="b">
+      <default>true</default>
+      <summary>Show the names of the browsers in the overlay</summary>
+    </key>
+    <key name="show-address" type="b">
+      <default>true</default>
+      <summary>Show the address of the link in the overlay</summary>
+    </key>
+    <key name="expand-short-links" type="b">
+      <default>false</default>
+      <summary>Ask link shorteners where a link leads, and show it in the overlay</summary>
+    </key>
+  </schema>
+</schemalist>

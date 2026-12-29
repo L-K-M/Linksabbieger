@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Only the workflows use anything from others: the extension and its tests
+  # need no npm packages.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

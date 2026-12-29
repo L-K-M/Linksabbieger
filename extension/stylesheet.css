@@ -1,0 +1,74 @@
+/* The colours come from the Shell's theme, light or dark, and from the accent colour. */
+
+.linksabbieger {
+  padding: 10px;
+  spacing: 6px;
+}
+
+.linksabbieger-tile {
+  border-radius: 14px;
+  padding: 8px 4px;
+}
+
+.linksabbieger-tile:focus,
+.linksabbieger-flat:focus {
+  background-color: st-transparentize(-st-accent-color, 0.75);
+  box-shadow: inset 0 0 0 2px -st-accent-color;
+}
+
+.linksabbieger-tile:active,
+.linksabbieger-flat:active {
+  background-color: st-transparentize(-st-accent-color, 0.45);
+}
+
+.linksabbieger-name {
+  max-height: 2.6em;
+  text-align: center;
+}
+
+.linksabbieger-number {
+  font-size: 0.9em;
+  padding-left: 4px;
+}
+
+.linksabbieger-waiting {
+  padding: 2px 6px;
+}
+
+.linksabbieger-badge {
+  background-color: #241f31;
+  border-radius: 99px;
+  color: #ffffff;
+  font-size: 9pt;
+  font-weight: bold;
+  icon-size: 12px;
+  min-width: 12px;
+  padding: 3px;
+  text-align: center;
+}
+
+.linksabbieger-address {
+  spacing: 4px;
+}
+
+.linksabbieger-flat {
+  border-radius: 8px;
+  padding: 6px;
+}
+
+.linksabbieger-flat:hover {
+  background-color: rgba(128, 128, 128, 0.2);
+}
+
+.linksabbieger-security {
+  icon-size: 16px;
+  padding-left: 6px;
+}
+
+.linksabbieger-site {
+  font-weight: bold;
+}
+
+.linksabbieger-remember {
+  padding: 4px 6px;
+}

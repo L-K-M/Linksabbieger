@@ -1,0 +1,12 @@
+{
+  "name": "linksabbieger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Choose which browser opens a link, in an overlay at the pointer",
+  "license": "Unlicense",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:gnome": "tests/gnome/run.sh"
+  }
+}

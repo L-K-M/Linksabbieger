@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- For software centers. scripts/build-deb.sh fills in the version and the date. -->
+<component type="desktop-application">
+  <id>ch.lkmc.Linksabbieger</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Unlicense</project_license>
+  <name>Linksabbieger</name>
+  <summary>Choose which browser opens a link</summary>
+  <description>
+    <p>
+      Linksabbieger stands in for the default browser. When an app opens a
+      link, it shows your browsers in an overlay at the pointer, or opens the
+      link right away if one of your rules says where it belongs.
+    </p>
+    <p>
+      It is an extension for GNOME Shell. After installing it, log out and back
+      in, open Linksabbieger and turn it on.
+    </p>
+  </description>
+  <developer id="ch.lkmc">
+    <name>L-K-M</name>
+  </developer>
+  <categories>
+    <category>Network</category>
+    <category>WebBrowser</category>
+  </categories>
+  <url type="homepage">https://github.com/L-K-M/Linksabbieger</url>
+  <url type="bugtracker">https://github.com/L-K-M/Linksabbieger/issues</url>
+  <launchable type="desktop-id">ch.lkmc.Linksabbieger.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The overlay opens at the pointer, with your favourite browser below it</caption>
+      <image>https://raw.githubusercontent.com/L-K-M/Linksabbieger/main/docs/overlay.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
