@@ -109,6 +109,7 @@ async function test(name, body) {
     if (!name.includes(ARGV[0] ?? ''))
         return;
     // GNOME itself leaves settings objects behind that can freeze it, see AGENTS.md. They go while no setting changes.
+    Gio.Settings.sync();
     evaluate('imports.system.gc(); return true');
     settings.set_string('browsers', JSON.stringify([
         {id: id('Alder'), app: id('Alder'), name: 'Alder', args: []},
@@ -719,13 +720,13 @@ await test('leaves no settings objects behind', async () => {
         global.testSettings = {count: 0, restore: () => (prototype._init = init)};
         prototype._init = function (...args) {
             global.testSettings.count++;
-            init.apply(this, args);
+            return init.apply(this, args);
         };
         return true;`);
     open(PAGE);
     await appears();
-    key('Escape');
-    await isGone();
+    key('1');
+    equal(await opened(1), [`Alder ${PAGE}`]);
     setEnabled(false);
     await until(() => !isServing(), 'the extension to stop');
     setEnabled(true);
