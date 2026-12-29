@@ -7,7 +7,7 @@ import Gtk from 'gi://Gtk';
 
 import {findApp, loadBrowsers} from '../desktop.js';
 import {ACTION_NAMES, describeAction, describeConditions, isFinished, KEY_NAMES, OP_NAMES, TEST_NAMES} from '../lib/describe.js';
-import {ACTIONS, readOtherwise, readRules, TESTS} from '../lib/rules.js';
+import {ACTIONS, MATCHES, readOtherwise, readRules, TESTS} from '../lib/rules.js';
 import {appIcon, button, chooseApp, makeMovable, nameForReaders, StoredList} from './widgets.js';
 
 /** What a condition starts with when the user chooses what it looks at. */
@@ -192,14 +192,13 @@ class LinksabbiegerRulePage extends Adw.NavigationPage {
         this.child = view;
 
         const conditions = new Adw.PreferencesGroup({title: 'When'});
-        const matches = ['all', 'any', 'none'];
         this._match = new Adw.ComboRow({
             title: 'Applies when',
             model: Gtk.StringList.new(['All conditions are met', 'Any condition is met', 'No condition is met']),
-            selected: matches.indexOf(rule.match),
+            selected: MATCHES.indexOf(rule.match),
         });
         this._match.connect('notify::selected', () => {
-            rule.match = matches[this._match.selected];
+            rule.match = MATCHES[this._match.selected];
             onChanged();
         });
         conditions.add(this._match);

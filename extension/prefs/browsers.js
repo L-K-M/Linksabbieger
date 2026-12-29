@@ -6,7 +6,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 
-import {defaultBrowser, findApp, installedBrowsers, isDefault, loadBrowsers, makeDefault, UUID} from '../desktop.js';
+import {defaultBrowser, DESKTOP_ID, findApp, installedBrowsers, isDefault, loadBrowsers, makeDefault, UUID} from '../desktop.js';
 import {makeEntry, shortName} from '../lib/browsers.js';
 import {findVariants} from './profiles.js';
 import {appIcon, chooseApp, makeMovable, StoredList} from './widgets.js';
@@ -74,8 +74,11 @@ class LinksabbiegerBrowsersPage extends Adw.PreferencesPage {
         return {title: `Links open in ${browser}, not through Linksabbieger`, button: 'Make Default', fix: () => this._makeDefault()};
     }
 
-    _makeDefault() {
-        if (!makeDefault(this._settings))
+    async _makeDefault() {
+        // After "Turn On" it takes a moment until the extension has registered the app.
+        for (let i = 0; i < 30 && !findApp(DESKTOP_ID); i++)
+            await new Promise(resolve => GLib.timeout_add_once(GLib.PRIORITY_DEFAULT, 100, resolve));
+        if (!makeDefault(this._settings) && !this._isClosed)
             this._window.add_toast(new Adw.Toast({title: 'Linksabbieger could not register itself as a browser'}));
         this._updateBanner();
     }

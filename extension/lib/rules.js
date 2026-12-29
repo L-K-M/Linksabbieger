@@ -18,18 +18,30 @@ export const TESTS = {
     method: ['is', 'is-not'],
 };
 
+/** All values that these conditions can have. */
+const VALUES = {kind: ['file', 'web'], short: ['yes', 'no']};
+
+/** How many of its conditions a rule needs. */
+export const MATCHES = ['all', 'any', 'none'];
+
 /** What can happen to a link. The last two come with a list of browsers. */
 export const ACTIONS = ['ask', 'ask-running', 'favourite', 'running', 'default', 'open', 'ask-these'];
 
 /** Methods of x-linksabbieger links that skip the rules. Rules can test for any other. */
 const DIRECT_METHODS = ['ask', 'ask-running', 'favourite', 'running'];
 
-/** Reads the stored rules. */
+/**
+ * Reads the stored rules. One with anything in it that this version doesn't know
+ * is left out, because half a rule could open the wrong browser.
+ */
 export function readRules(json) {
-    return readList(json, ({name, enabled, match, when, then}) => then && when.every(({test, op}) => TESTS[test].includes(op)) && {
+    const isKnown = ({test, op, value, ...unknown}) =>
+        TESTS[test].includes(op) && (VALUES[test]?.includes(value) ?? true) && !Object.keys(unknown).length;
+    return readList(json, ({name, enabled, match = 'all', when, then, ...unknown}) =>
+        then && MATCHES.includes(match) && when.every(isKnown) && !Object.keys(unknown).length && {
         name: String(name ?? ''),
         enabled: enabled !== false,
-        match: ['any', 'none'].includes(match) ? match : 'all',
+        match,
         when: when.map(({test, op, value}) => ({test, op, value: String(value ?? '')})),
         then: readAction(then),
     });

@@ -6,8 +6,9 @@
 #   tests/gnome/run.sh [settings | overlay [PART OF A TEST'S NAME]]
 #
 # INSTALLED=1 tests the extension that a package has installed instead of the one
-# here. ANIMATIONS=1 leaves the animations of the Shell on. Needs gnome-shell, gjs
-# and dbus-run-session, which Fedora has in the package dbus-daemon.
+# here, and ZIP=FILE installs that file as a user would. ANIMATIONS=1 leaves the
+# animations of the Shell on. Needs gnome-shell, gjs and dbus-run-session, which
+# Fedora has in the package dbus-daemon.
 #
 # shellcheck disable=SC2317,SC2329 # the functions are called by name
 set -euo pipefail
@@ -33,9 +34,13 @@ if [ -n "${INSTALLED:-}" ]; then
     export EXTENSION=/usr/share/$extensions/linksabbieger@lkmc.ch
 else
     export EXTENSION=$XDG_DATA_HOME/$extensions/linksabbieger@lkmc.ch
-    mkdir -p "$XDG_DATA_HOME/$extensions"
-    cp -r extension "$EXTENSION"
-    glib-compile-schemas --strict "$EXTENSION/schemas"
+    if [ -n "${ZIP:-}" ]; then
+        gnome-extensions install "$ZIP"
+    else
+        mkdir -p "$XDG_DATA_HOME/$extensions"
+        cp -r extension "$EXTENSION"
+        glib-compile-schemas --strict "$EXTENSION/schemas"
+    fi
 fi
 
 # The settings window only needs a screen; the other test starts a Shell itself.

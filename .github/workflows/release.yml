@@ -62,11 +62,11 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
-            Needs GNOME 50 or 51. Download the file for your system and install it in the folder where it is:
+            Needs GNOME 50 or 51. Download the file for your system, delete older ones from the same folder, and run the command there:
 
             - Fedora: `sudo dnf install ./linksabbieger-*.noarch.rpm`
             - openSUSE: `sudo zypper install --allow-unsigned-rpm ./linksabbieger-*.noarch.rpm`
             - Ubuntu 26.04 and later: `sudo apt install ./linksabbieger-*.deb`
-            - Others: `gnome-extensions install linksabbieger-*.zip`
+            - Others: `gnome-extensions install --force linksabbieger-*.zip`
 
             Then log out and back in. The [README](https://github.com/L-K-M/Linksabbieger#install) says how to go on.

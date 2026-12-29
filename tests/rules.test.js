@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {parseLink} from '../extension/lib/links.js';
-import {ACTIONS, applies, decide, like, onSite, readOtherwise, readRules, remember} from '../extension/lib/rules.js';
+import {ACTIONS, applies, decide, like, onSite, readOtherwise, readRules, remember, TESTS} from '../extension/lib/rules.js';
 
 const context = {
     app: 'org.example.Mail.desktop',
@@ -143,8 +143,32 @@ test('reads damaged settings without failing', () => {
         assert.deepEqual(readRules(JSON.stringify([{...rule, ...change}, rule])), [rule], JSON.stringify(change));
 });
 
+test('never opens a browser by a rule that only a newer version understands', () => {
+    // After an update the Shell runs the old code until the next login, but the settings window is new at once.
+    const known = {test: 'site', op: 'is', value: 'github.com'};
+    const newer = [
+        {when: [{test: 'weather', op: 'is', value: 'sunny'}]},
+        {when: [{...known, op: 'sounds-like'}]},
+        {when: [{...known, except: 'github.com/acme'}]},
+        ...['kind', 'short'].flatMap(test => ['is', 'is-not'].map(op => ({when: [{test, op, value: 'new'}]}))),
+        {when: [known], until: '2027-01-01'},
+        {when: [known], then: {do: 'print', browsers: ['work']}},
+    ];
+    const cases = [...newer.flatMap(change => ['all', 'any', 'none'].map(match => ({match, ...change}))), {match: 'most', when: [known]}];
+    for (const uri of ['https://github.com/acme', 'https://bit.ly/x', 'file:///a.html']) {
+        for (const change of cases) {
+            const rules = readRules(JSON.stringify([{then: {do: 'open', browsers: ['work']}, ...change}]));
+            const {ask} = decide(link(uri), {browsers, rules, otherwise: {do: 'ask'}}, context);
+            assert.ok(ask, `${uri} ${JSON.stringify(change)}`);
+        }
+    }
+});
+
 test('keeps rules as they were stored', () => {
-    const stored = [{name: 'Work', enabled: false, match: 'any', when: [{test: 'site', op: 'is', value: 'a.example'}], then: {do: 'open', browsers: ['x']}}];
+    const values = {kind: ['file', 'web'], short: ['yes', 'no']};
+    const conditions = Object.entries(TESTS).flatMap(([test, ops]) => ops.flatMap(op => (values[test] ?? ['', 'x']).map(value => ({test, op, value}))));
+    const stored = ['all', 'any', 'none'].flatMap(match => ACTIONS.flatMap(action =>
+        conditions.map((condition, i) => ({name: 'Work', enabled: i % 2 === 0, match, when: [condition], then: {do: action, browsers: ['x']}}))));
     assert.deepEqual(readRules(JSON.stringify(stored)), stored);
 });
 

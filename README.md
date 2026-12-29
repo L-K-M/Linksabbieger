@@ -31,15 +31,24 @@ You need GNOME 50 or 51, so Fedora 44 or 45, for example, or Ubuntu 26.04 or 26.
 | Fedora | `sudo dnf install ./linksabbieger-*.noarch.rpm` |
 | openSUSE | `sudo zypper install --allow-unsigned-rpm ./linksabbieger-*.noarch.rpm` |
 | Ubuntu | `sudo apt install ./linksabbieger-*.deb` |
-| Others | `gnome-extensions install linksabbieger-*.zip` |
+| Others | `gnome-extensions install --force linksabbieger-*.zip` |
 
 Then log out and back in. After installing the ZIP, also run `gnome-extensions enable linksabbieger@lkmc.ch`, which adds Linksabbieger to the app grid.
 
 Open Linksabbieger from the app grid and click "Turn On" and "Make Default", whichever appears. Your former default browser comes first in the list, and all others that are installed follow. "Choose Browsers…" adds profiles and private windows.
 
+To update, delete the old file, download the newer one and run the same command. Then log out and back in, because GNOME uses the old version until then.
+
 If you had another link chooser, such as Junction, remove it. Junction makes itself the default browser again whenever it starts.
 
-To get rid of Linksabbieger, remove the package. If you installed the ZIP, run `gnome-extensions uninstall linksabbieger@lkmc.ch`. Links then open in another browser. You can choose which one in GNOME's settings under Apps, Default Apps. That command leaves three small files behind that do nothing any more: `ch.lkmc.Linksabbieger.*` in the folders `applications`, `dbus-1/services` and `icons/hicolor/scalable/apps` of `~/.local/share`.
+To get rid of Linksabbieger, remove the package. Links then open in another browser. You can choose which one in GNOME's settings under Apps, Default Apps. If you installed the ZIP, run this instead:
+
+```sh
+gnome-extensions uninstall linksabbieger@lkmc.ch
+rm ~/.local/share/{applications,dbus-1/services,icons/hicolor/scalable/apps}/ch.lkmc.Linksabbieger.*
+```
+
+Also do that before you change from the ZIP to a package. GNOME prefers the ZIP, even if it's older.
 
 ## Rules
 
@@ -51,10 +60,10 @@ To get rid of Linksabbieger, remove the package. If you installed the ZIP, run `
 | Keys held | exactly these of Ctrl, Alt, Shift and Super. Most terminals open links with Ctrl and a click, so there Ctrl is always held. |
 | Running browsers | how many browsers from your list have a window |
 | Leads to | a web address or an HTML file |
-| Short link | whether the link belongs to bit.ly or a similar service |
+| Short link | whether the link belongs to a known shortener such as bit.ly |
 | Method | the name in a call from a bookmarklet, see below |
 
-A rule can open the link in the browsers you name, in your favourite, or in the first browser that's running. It can also ask, with all browsers, the running ones, or those you name.
+A rule can open the link in the browsers you name, in your favourite, or in the first browser that's running. It can also ask, with all browsers, the running ones, or those you name. If no browser is running, your favourite opens, or all are offered. If there's only one to offer, it opens without asking.
 
 ## Bookmarklets and scripts
 
