@@ -315,6 +315,8 @@ async function run() {
 }
 
 Adw.init();
+// While one page fades into the next, the widgets of both are on the screen.
+Gtk.Settings.get_default().gtk_enable_animations = false;
 const loop = new GLib.MainLoop(null, false);
 run().catch(error => {
     failures++;

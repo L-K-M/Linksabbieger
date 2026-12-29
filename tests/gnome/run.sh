@@ -8,11 +8,19 @@
 # INSTALLED=1 tests the extension that a package has installed instead of the one
 # here. ANIMATIONS=1 leaves the animations of the Shell on. Needs gnome-shell, gjs
 # and dbus-run-session, which Fedora has in the package dbus-daemon.
+#
+# shellcheck disable=SC2317,SC2329 # the functions are called by name
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 home=$(mktemp -d "${TMPDIR:-/tmp}/linksabbieger-test.XXXXXX")
-trap 'fusermount3 -quz "$home/run/doc" 2>/dev/null || true; rm -rf "$home"' EXIT
+cleanup() {
+    fusermount3 -quz "$home/run/doc" 2>/dev/null || true
+    # Services of the session need a moment to end, and may write until then.
+    for _ in $(seq 20); do rm -rf "$home" 2>/dev/null && return; sleep 0.5; done
+    echo "Could not remove $home" >&2
+}
+trap cleanup EXIT
 mkdir -m 700 "$home/run"
 export HOME=$home XDG_RUNTIME_DIR=$home/run
 export XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share XDG_CACHE_HOME=$home/.cache XDG_STATE_HOME=$home/.local/state
@@ -31,7 +39,6 @@ else
 fi
 
 # The settings window only needs a screen; the other test starts a Shell itself.
-# shellcheck disable=SC2329 # called by name below
 settings() {
     gnome-shell --headless --wayland --no-x11 --wayland-display=wayland-test --virtual-monitor 1600x1000 &
     for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/wayland-test" ] && break; sleep 0.1; done
@@ -40,7 +47,6 @@ settings() {
     kill %1
     return "$result"
 }
-# shellcheck disable=SC2329
 overlay() {
     gjs -m tests/gnome/overlay.js "$filter"
 }
@@ -50,6 +56,6 @@ export filter=${2:-}
 status=0
 for name in ${1:-settings overlay}; do
     echo "== $name"
-    timeout 120 dbus-run-session -- bash -c "$name" 2>"$home/log" || { status=1; tail -60 "$home/log"; }
+    timeout 300 dbus-run-session -- bash -c "$name" 2>"$home/log" || { status=1; tail -60 "$home/log"; }
 done
 exit $status

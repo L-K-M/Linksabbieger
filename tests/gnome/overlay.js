@@ -687,6 +687,7 @@ await test('opens links while the extension is switched off', async () => {
 
 await test('loses no links while the extension is switched off', async () => {
     settings.set_string('browsers', JSON.stringify([{id: 'fussy', app: id('Fussy'), name: 'Fussy', args: []}]));
+    Gio.Settings.sync(); // the helper reads them too
     setEnabled(false);
     await until(() => !isServing(), 'the extension to stop');
     open('https://one.example/', 'https://two.example/', 'https://three.example/');
