@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > LLM disclosure: This codebase was written with substantial help from large language models: AI coding agents working from the [`AGENTS.md`](AGENTS.md) brief in this repo.
 
-**Version:** v<!-- version -->0.1.0<!-- /version --> · [Releases](https://github.com/L-K-M/Linksabbieger/releases)
+**Version:** v<!-- version -->0.1.1<!-- /version --> · [Releases](https://github.com/L-K-M/Linksabbieger/releases)
 
 Linksabbieger is a GNOME Shell extension that asks which browser opens a link, or decides it by your rules. It's made after [Choosy](https://choosy.app/) for macOS.
 

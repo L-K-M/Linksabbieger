@@ -1,6 +1,6 @@
 {
   "name": "linksabbieger",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Choose which browser opens a link, in an overlay at the pointer",
   "license": "Unlicense",
