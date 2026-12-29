@@ -259,6 +259,23 @@ await test('stays on the screen', async () => {
     }
 });
 
+await test('has the favourite below the pointer at every edge', async () => {
+    const few = settings.get_string('browsers');
+    const many = JSON.stringify(Array.from({length: 11}, (_, i) => ({id: `${i}`, app: id(i ? 'Birch' : 'Alder'), name: `${i + 1}`, args: []})));
+    for (const browsers of [few, many]) {
+        settings.set_string('browsers', browsers);
+        Gio.Settings.sync();
+        for (const [x, y] of [[25, 500], [1300, 500], [1575, 500], [800, 60], [800, 900], [800, 975], [25, 975], [1575, 975]]) {
+            await move(x, y);
+            open(PAGE);
+            const {box: [left, top, width, height]} = await appears();
+            equal([left >= 0, top >= 0, left + width <= 1600, top + height <= 1000], [true, true, true, true]);
+            press();
+            equal([x, y, await opened(1)], [x, y, [`Alder ${PAGE}`]]);
+        }
+    }
+});
+
 await test('follows rules', async () => {
     setRules(rule('site', 'is', 'example.org', {do: 'open', browsers: ['work']}), rule('url', 'regex', '.*/both', {do: 'open', browsers: ['private', id('Alder')]}));
     open('https://sub.example.org/x');

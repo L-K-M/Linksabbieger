@@ -188,9 +188,9 @@ export default class LinksabbiegerExtension extends Extension {
                 this._next();
             },
         });
+        prompt.waiting = waiting;
         prompt.open();
         this._prompt = prompt;
-        prompt.waiting = waiting;
         if (links.length === 1 && isShort(links[0]) && this._settings.get_boolean('expand-short-links'))
             this._expand(prompt, links[0]);
     }
