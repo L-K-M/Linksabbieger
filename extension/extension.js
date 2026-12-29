@@ -33,7 +33,10 @@ export default class LinksabbiegerExtension extends Extension {
     _launcher = new Launcher((browser, error) => Main.notifyError(`Could not open ${browser.name}`, error.message));
 
     enable() {
-        this._settings = this.getSettings();
+        // These two stay for good. The desktop can freeze when GJS clears away a Gio.Settings, see "Traps" in AGENTS.md.
+        this._settings ??= this.getSettings();
+        this._desktopSettings ??= new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._isEnabled = true;
         this._prompt = null;
         this._retryId = 0;
         this._cancellable = new Gio.Cancellable();
@@ -59,7 +62,7 @@ export default class LinksabbiegerExtension extends Extension {
         this._prompt?.destroy();
         this._prompt = null;
         this._launcher.pause();
-        this._settings = null;
+        this._isEnabled = false;
         // What waits stays. The Shell also switches extensions off for a while when
         // the screen gets locked, and links must not get lost.
     }
@@ -75,7 +78,7 @@ export default class LinksabbiegerExtension extends Extension {
         const keys = Object.keys(KEYS).filter(key => modifiers & KEYS[key]).join('+');
         const app = await findSource(invocation.get_sender(), window);
         const call = [uris, {app, keys, anchor}];
-        if (this._settings)
+        if (this._isEnabled)
             this._handle(...call);
         else
             this._late.push(call);
@@ -176,6 +179,7 @@ export default class LinksabbiegerExtension extends Extension {
             links,
             anchor,
             settings: this._settings,
+            textScale: this._desktopSettings.get_double('text-scaling-factor'),
             runningApps: getRunningApps(),
             onDone: (browser, isRemembered) => {
                 this._prompt = null;

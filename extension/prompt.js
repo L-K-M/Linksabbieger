@@ -96,7 +96,7 @@ class LinksabbiegerTile extends St.Button {
  */
 export const LinkPrompt = GObject.registerClass(
 class LinksabbiegerPrompt extends St.Widget {
-    constructor({browsers, links, runningApps, anchor, settings, onDone}) {
+    constructor({browsers, links, runningApps, anchor, settings, textScale, onDone}) {
         super({reactive: true, accessible_role: Atk.Role.DIALOG});
         this.add_constraint(new Clutter.BindConstraint({source: global.stage, coordinate: Clutter.BindCoordinate.ALL}));
 
@@ -113,7 +113,7 @@ class LinksabbiegerPrompt extends St.Widget {
         });
         this.add_child(this._box);
 
-        this._addTiles(browsers, runningApps, settings);
+        this._addTiles(browsers, runningApps, settings, textScale);
         if (settings.get_boolean('show-address'))
             this._addAddress();
         this.showTarget(links[0]);
@@ -125,12 +125,11 @@ class LinksabbiegerPrompt extends St.Widget {
         Main.layoutManager.connectObject('monitors-changed', () => this.queue_relayout(), this);
     }
 
-    _addTiles(browsers, runningApps, settings) {
+    _addTiles(browsers, runningApps, settings, textScale) {
         const iconSize = settings.get_int('icon-size');
         const showName = settings.get_boolean('show-names');
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         // Large text needs wider tiles, or names would be cut off.
-        const textScale = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}).get_double('text-scaling-factor');
         const width = Math.round((iconSize + 40) * Math.max(1, textScale));
 
         this._tiles = browsers.map((browser, i) =>

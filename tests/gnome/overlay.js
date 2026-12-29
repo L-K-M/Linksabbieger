@@ -108,6 +108,8 @@ const setRules = (...rules) => {
 async function test(name, body) {
     if (!name.includes(ARGV[0] ?? ''))
         return;
+    // GNOME itself leaves settings objects behind that can freeze it, see AGENTS.md. They go while no setting changes.
+    evaluate('imports.system.gc(); return true');
     settings.set_string('browsers', JSON.stringify([
         {id: id('Alder'), app: id('Alder'), name: 'Alder', args: []},
         {id: 'private', app: id('Alder'), name: 'Private', args: ['--private-window'], badge: 'view-conceal-symbolic'},
@@ -700,6 +702,28 @@ await test('opens links while the extension is switched off', async () => {
     await until(isServing, 'the extension to start');
     open(PAGE);
     equal(await opened(1), [`Alder --private-window ${PAGE}`]);
+});
+
+await test('leaves no settings objects behind', async () => {
+    // The Shell can freeze when GJS clears them away, see AGENTS.md.
+    evaluate(`
+        const {prototype} = imports.gi.Gio.Settings;
+        const init = prototype._init;
+        global.testSettings = {count: 0, restore: () => (prototype._init = init)};
+        prototype._init = function (...args) {
+            global.testSettings.count++;
+            init.apply(this, args);
+        };
+        return true;`);
+    open(PAGE);
+    await appears();
+    key('Escape');
+    await isGone();
+    setEnabled(false);
+    await until(() => !isServing(), 'the extension to stop');
+    setEnabled(true);
+    await until(isServing, 'the extension to start');
+    equal(evaluate('global.testSettings.restore(); return global.testSettings.count'), 0);
 });
 
 await test('loses no links while the extension is switched off', async () => {
