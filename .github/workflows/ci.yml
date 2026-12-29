@@ -94,6 +94,8 @@ jobs:
           - { gnome: 51, system: Fedora 45, image: 'quay.io/fedora/fedora:45' }
           - { gnome: 50, system: Ubuntu 26.04, image: 'ubuntu:26.04' }
           - { gnome: 51, system: Ubuntu 26.10, image: 'ubuntu:26.10' }
+          # The ZIP is the same for every system, so one has to do.
+          - { gnome: 51, system: 'Fedora 45, with the ZIP', image: 'quay.io/fedora/fedora:45', zip: 1 }
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -106,6 +108,8 @@ jobs:
           path: dist
       # A real Shell without a screen, with the package installed.
       - run: tests/gnome/container.sh ${{ matrix.image }}
+        env:
+          ZIP: ${{ matrix.zip }}
 
   # The same .rpm as for Fedora, but the packages it needs have other names.
   opensuse:
