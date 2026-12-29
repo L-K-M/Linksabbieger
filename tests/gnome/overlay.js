@@ -108,6 +108,9 @@ const setRules = (...rules) => {
 async function test(name, body) {
     if (!name.includes(ARGV[0] ?? ''))
         return;
+    // GNOME itself leaves settings objects behind that can freeze it, see AGENTS.md. They go while no setting changes.
+    Gio.Settings.sync();
+    evaluate('imports.system.gc(); return true');
     settings.set_string('browsers', JSON.stringify([
         {id: id('Alder'), app: id('Alder'), name: 'Alder', args: []},
         {id: 'private', app: id('Alder'), name: 'Private', args: ['--private-window'], badge: 'view-conceal-symbolic'},
@@ -378,20 +381,30 @@ await test('waits for a browser that starts slowly', async () => {
     await closeWindows();
 });
 
+const bringOtherToFront = async () => {
+    evaluate(`Main.activateWindow(global.get_window_actors().map(actor => actor.meta_window).find(window => window.wm_class === 'org.example.Other')); return true`);
+    await until(() => windows() === 'org.example.Fussy,org.example.Other*', 'the other window to come to the front');
+};
+
+/** Opens a link in a browser that isn't ready yet when this is done. So the other program has to be there before. */
+const openBehindOther = async () => {
+    launch('Other');
+    await until(() => windows() === 'org.example.Other*', 'the other window');
+    open(PAGE);
+    await until(() => windows() === 'org.example.Fussy*,org.example.Other', 'the window of the browser');
+    await bringOtherToFront();
+};
+
 await test('brings a running browser to the front', async () => {
     settings.set_string('browsers', JSON.stringify([{id: 'fussy', app: id('Fussy'), name: 'Fussy', args: []}]));
     Gio.Settings.sync();
-    open(PAGE);
-    await until(() => windows() === 'org.example.Fussy*', 'the window of the browser');
-    launch('Other');
-    await until(() => windows() === 'org.example.Fussy,org.example.Other*', 'a window in front of it');
+    await openBehindOther();
     open(PAGE);
     await until(() => held() === 1, 'the link to wait');
     await until(() => windows() === 'org.example.Fussy*,org.example.Other', 'the browser to come to the front');
 
     await until(() => held() === null, 'the browser to be ready');
-    evaluate(`Main.activateWindow(global.get_window_actors().map(actor => actor.meta_window).find(window => window.wm_class === 'org.example.Other')); return true`);
-    await until(() => windows() === 'org.example.Fussy,org.example.Other*', 'the other window to come to the front');
+    await bringOtherToFront();
     open(PAGE);
     await until(() => windows() === 'org.example.Fussy*,org.example.Other', 'the browser to come to the front once more');
     equal((await opened(4)).length, 4); // the other window notes that it has started
@@ -401,10 +414,7 @@ await test('brings a running browser to the front', async () => {
 await test('leaves a browser in the back when the user has gone on working', async () => {
     settings.set_string('browsers', JSON.stringify([{id: 'fussy', app: id('Fussy'), name: 'Fussy', args: []}]));
     Gio.Settings.sync();
-    open(PAGE);
-    await until(() => windows() === 'org.example.Fussy*', 'the window of the browser');
-    launch('Other');
-    await until(() => windows() === 'org.example.Fussy,org.example.Other*', 'a window in front of it');
+    await openBehindOther();
     open(PAGE);
     await until(() => held() === 1, 'the link to wait');
     await sleep(20); // GNOME counts in milliseconds
@@ -700,6 +710,28 @@ await test('opens links while the extension is switched off', async () => {
     await until(isServing, 'the extension to start');
     open(PAGE);
     equal(await opened(1), [`Alder --private-window ${PAGE}`]);
+});
+
+await test('leaves no settings objects behind', async () => {
+    // The Shell can freeze when GJS clears them away, see AGENTS.md.
+    evaluate(`
+        const {prototype} = imports.gi.Gio.Settings;
+        const init = prototype._init;
+        global.testSettings = {count: 0, restore: () => (prototype._init = init)};
+        prototype._init = function (...args) {
+            global.testSettings.count++;
+            return init.apply(this, args);
+        };
+        return true;`);
+    open(PAGE);
+    await appears();
+    key('1');
+    equal(await opened(1), [`Alder ${PAGE}`]);
+    setEnabled(false);
+    await until(() => !isServing(), 'the extension to stop');
+    setEnabled(true);
+    await until(isServing, 'the extension to start');
+    equal(evaluate('global.testSettings.restore(); return global.testSettings.count'), 0);
 });
 
 await test('loses no links while the extension is switched off', async () => {
