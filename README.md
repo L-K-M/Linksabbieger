@@ -16,7 +16,7 @@ GNOME Shell itself draws the overlay, so it isn't a window. Tiling extensions su
 ## What it does
 
 - **Asks at the pointer.** Your favourite browser is right under it, so clicking once more opens the link there. You can also press the number of a browser, or use the arrow keys and Enter. Esc or a click elsewhere closes the overlay.
-- **Knows profiles and private windows.** They can be in the list like browsers of their own: profiles of Firefox, Chrome, Chromium, Brave, Edge and Vivaldi, also from Flatpak. Any other app can be in the list too.
+- **Knows profiles and private windows.** They can be in the list like browsers of their own: profiles of Firefox, Chrome, Chromium, Brave, Edge and Vivaldi. That includes Flatpaks, and the Snaps of Firefox and Chromium. Any other app can be in the list too.
 - **Follows rules.** A rule can look at the site or address, the app a link comes from, the keys you hold, how many browsers are running, and more. It then opens one or several browsers, or asks about a selection. The first rule that applies decides.
 - **Remembers.** Tick "Remember for github.com" while you choose, and the next link to that site opens without asking. Rules further up go on working, such as one that asks while you hold Shift.
 - **Shows where a link leads.** The site stands out, characters that could disguise an address are shown encoded, and a click shows the whole address. If you allow it, Linksabbieger asks bit.ly and similar services where a short link leads.
@@ -76,7 +76,7 @@ In a terminal, use `xdg-open "x-linksabbieger://ask/https://example.org"`.
 
 ## Good to know
 
-- It has been tried with Firefox 162, Chrome 159, Chromium 159, Brave 1.101, Vivaldi 8.3 and GNOME Web 51, and with the Flatpaks of Firefox and Brave. Edge should work the same way, but nobody has tried it yet.
+- It has been tried with Firefox 162, Chrome 159, Chromium 159, Brave 1.101, Vivaldi 8.3 and GNOME Web 51, with the Flatpaks of Firefox and Brave, and with the Snaps of Firefox and Chromium. Edge should work the same way, but nobody has tried it yet.
 - Linksabbieger keeps no history. Only looking up short links uses the network, and that's off at first.
 - A browser counts as running when it has a window. Profiles of the same browser count as one.
 - A browser without a profile in its entry opens the profile that was used last. That's how Firefox and Chromium do it.

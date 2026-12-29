@@ -45,7 +45,7 @@ function readActions(info) {
 }
 
 function findProfiles(info) {
-    const place = profileFolders(info.get_id(), info.get_string('X-Flatpak'));
+    const place = profileFolders(info.get_id(), {flatpak: info.get_string('X-Flatpak'), snap: info.get_string('X-SnapInstanceName')});
     if (!place)
         return [];
     const home = GLib.get_home_dir();

@@ -10,6 +10,7 @@ import {readList} from './rules.js';
 const CHROMIUM_FOLDERS = {
     'chromium-browser': 'chromium',
     'chromium': 'chromium',
+    'chromium_chromium': 'chromium',
     'org.chromium.Chromium': 'chromium',
     'google-chrome': 'google-chrome',
     'google-chrome-beta': 'google-chrome-beta',
@@ -95,16 +96,17 @@ export function withArgs(exec, args) {
 /**
  * Finds the folders in the home folder where an app may keep its profiles.
  *
- * A Flatpak has its own folders and can't see those of other packages. It also
- * has its own name for some of them, and Firefox recognizes a profile that is
- * open already only by that name.
+ * A Flatpak or Snap has its own folders and can't see those of other packages.
+ * A Flatpak also has its own name for some of them, and Firefox recognizes a
+ * profile that is open already only by that name.
  *
  * @param {string} app the desktop file ID
- * @param {string|null} flatpak the ID of the Flatpak that the app comes from
+ * @param {{flatpak?: string|null, snap?: string|null}} origin the ID of the
+ *     Flatpak or the name of the Snap that the app comes from
  * @returns {{kind: string, folders: {path: string, name: string}[]}|null} null
  *     if the app is unknown
  */
-export function profileFolders(app, flatpak = null) {
+export function profileFolders(app, {flatpak, snap} = {}) {
     const id = app.replace(/\.desktop$/, '');
     const chromium = CHROMIUM_FOLDERS[id];
     const folders = chromium ? [`.config/${chromium}`] : FIREFOX_FOLDERS.find(([pattern]) => pattern.test(id))?.[1];
@@ -113,6 +115,8 @@ export function profileFolders(app, flatpak = null) {
     return {
         kind: chromium ? 'chromium' : 'firefox',
         folders: folders.map(folder => {
+            if (snap)
+                folder = `snap/${snap}/common/${folder.replace(/^\.config\/(?=chromium$)/, '')}`;
             if (!flatpak)
                 return {path: folder, name: folder};
             const path = `.var/app/${flatpak}/${folder.replace(/^\.config\//, 'config/')}`;

@@ -62,12 +62,18 @@ test('knows where profiles are', () => {
         {kind: 'firefox', folders: [both('.mozilla/firefox'), both('.config/mozilla/firefox')]});
 
     // A Flatpak can't open the profiles of the same browser from another package.
-    assert.deepEqual(profileFolders('com.brave.Browser.desktop', 'com.brave.Browser'),
+    assert.deepEqual(profileFolders('com.brave.Browser.desktop', {flatpak: 'com.brave.Browser'}),
         {kind: 'chromium', folders: [both('.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser')]});
-    assert.deepEqual(profileFolders('org.mozilla.firefox.desktop', 'org.mozilla.firefox'), {kind: 'firefox', folders: [
+    assert.deepEqual(profileFolders('org.mozilla.firefox.desktop', {flatpak: 'org.mozilla.firefox'}), {kind: 'firefox', folders: [
         {path: '.var/app/org.mozilla.firefox/.mozilla/firefox', name: '.mozilla/firefox'},
         both('.var/app/org.mozilla.firefox/config/mozilla/firefox'),
     ]});
+
+    // Nor can a Snap, but it calls its own by the same names.
+    assert.deepEqual(profileFolders('chromium_chromium.desktop', {flatpak: null, snap: 'chromium'}),
+        {kind: 'chromium', folders: [both('snap/chromium/common/chromium')]});
+    assert.deepEqual(profileFolders('firefox_firefox.desktop', {flatpak: null, snap: 'firefox'}).folders[0],
+        both('snap/firefox/common/.mozilla/firefox'));
     assert.equal(profileFolders('org.gnome.Epiphany.desktop'), null);
 });
 
