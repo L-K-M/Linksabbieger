@@ -10,7 +10,7 @@
 # desktop-file-validate. The .rpm is made from the .deb and also needs rpmbuild.
 #
 #   Fedora   sudo dnf install zip dpkg rpm-build glib2-devel desktop-file-utils
-#   Ubuntu   sudo apt install zip rpm libglib2.0-dev-bin desktop-file-utils
+#   Ubuntu   sudo apt install zip rpm libglib2.0-bin desktop-file-utils
 #
 # What can't be built here is skipped, unless you ask for it by name.
 set -uo pipefail

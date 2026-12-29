@@ -57,8 +57,7 @@ jobs:
       - name: Build the packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends appstream desktop-file-utils libglib2.0-dev-bin rpm
-          appstreamcli validate --no-net packaging/ch.lkmc.Linksabbieger.metainfo.xml
+          sudo apt-get install -y --no-install-recommends appstream desktop-file-utils libglib2.0-bin rpm unzip zip
           scripts/build.sh zip deb rpm
 
       # The files that can't be missing. Whether they work is for the next job.
@@ -74,6 +73,9 @@ jobs:
           grep -q '/usr/share/doc/linksabbieger/copyright$' deb.txt
           grep -qx /usr/share/doc/linksabbieger/copyright rpm.txt
           test "$(rpm -qp --qf '%{license}' dist/*.rpm)" = Unlicense
+          dpkg-deb -x dist/*.deb "$RUNNER_TEMP/deb"
+          appstreamcli validate --no-net "$RUNNER_TEMP"/deb/usr/share/metainfo/*.xml
+          desktop-file-validate "$RUNNER_TEMP"/deb/usr/share/applications/*.desktop
 
       # One .rpm serves both, and openSUSE has other package names.
       - name: Install the .rpm on Fedora and openSUSE
