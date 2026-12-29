@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # release.yml publishes the packages that this run has built and tested.
+  workflow_call:
+
+# Least privilege: CI only reads the repository.
+permissions:
+  contents: read
+
+# Cancel superseded PR runs, but never an in-progress main run (a permanently
+# "cancelled" main commit hides breakage and breaks CI bisection).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  packages:
+    name: Tests without GNOME, packages
+    runs-on: ubuntu-24.04
+    # A wedged build must not burn 6 h of runner time.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # LICENSE is the Unlicense. Everything else that names the license has to agree.
+      - name: License statements
+        run: |
+          set -x
+          grep -qF 'This is free and unencumbered software released into the public domain' LICENSE
+          grep -qF '"license": "Unlicense"' package.json
+          grep -qx 'License: *Unlicense' rpm/linksabbieger.spec
+          grep -qx 'License: Unlicense' packaging/copyright
+          grep -qF '<project_license>Unlicense</project_license>' packaging/ch.lkmc.Linksabbieger.metainfo.xml
+          grep -qF '[Unlicense](LICENSE)' README.md
+
+      # scripts/release.sh changes all of them together.
+      - name: Versions
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          set -x
+          grep -qF "\"version-name\": \"$version\"" extension/metadata.json
+          grep -qF "<!-- version -->$version<!-- /version -->" README.md
+
+      - run: npm test
+      - run: shellcheck scripts/*.sh tests/gnome/*.sh
+
+      - name: Build the packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends appstream desktop-file-utils libglib2.0-bin rpm unzip zip
+          scripts/build.sh zip deb rpm
+
+      # The files that can't be missing. Whether they work is for the next job.
+      - name: Contents of the packages
+        run: |
+          set -x
+          unzip -Z1 dist/*.zip > zip.txt
+          dpkg-deb -c dist/*.deb > deb.txt
+          rpm -qp --licensefiles dist/*.rpm > rpm.txt
+          grep -qx LICENSE zip.txt
+          grep -q '^-rwxr-xr-x .*/linksabbieger@lkmc.ch/handler.js$' deb.txt
+          grep -q '/linksabbieger@lkmc.ch/schemas/gschemas.compiled$' deb.txt
+          grep -q '/usr/share/doc/linksabbieger/copyright$' deb.txt
+          grep -qx /usr/share/doc/linksabbieger/copyright rpm.txt
+          test "$(rpm -qp --qf '%{license}' dist/*.rpm)" = Unlicense
+          dpkg-deb -x dist/*.deb "$RUNNER_TEMP/deb"
+          appstreamcli validate --no-net "$RUNNER_TEMP"/deb/usr/share/metainfo/*.xml
+          desktop-file-validate "$RUNNER_TEMP"/deb/usr/share/applications/*.desktop
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+
+  gnome:
+    name: GNOME ${{ matrix.gnome }} on ${{ matrix.system }}
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { gnome: 50, system: Fedora 44, image: 'quay.io/fedora/fedora:44' }
+          - { gnome: 51, system: Fedora 45, image: 'quay.io/fedora/fedora:45' }
+          - { gnome: 50, system: Ubuntu 26.04, image: 'ubuntu:26.04' }
+          - { gnome: 51, system: Ubuntu 26.10, image: 'ubuntu:26.10' }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      # A real Shell without a screen, with the package installed.
+      - run: tests/gnome/container.sh ${{ matrix.image }}
+
+  # The same .rpm as for Fedora, but the packages it needs have other names.
+  opensuse:
+    name: The .rpm on openSUSE
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      # openSUSE puts its image on Docker Hub too, for when its own server is down.
+      - run: |
+          image=registry.opensuse.org/opensuse/tumbleweed
+          docker pull --quiet "$image" || image=docker.io/opensuse/tumbleweed
+          RPM_TEST_IMAGES=$image scripts/test-rpm.sh dist/linksabbieger-*.noarch.rpm gnome-shell --version

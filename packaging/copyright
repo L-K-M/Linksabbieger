@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Linksabbieger
+Source: https://github.com/L-K-M/Linksabbieger
+
+Files: *
+Copyright: none claimed, released into the public domain
+License: Unlicense
+
+License: Unlicense

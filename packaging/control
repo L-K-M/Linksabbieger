@@ -1,0 +1,13 @@
+Package: linksabbieger
+Version: @VERSION@
+Architecture: all
+Section: gnome
+Priority: optional
+Maintainer: L-K-M <L-K-M@users.noreply.github.com>
+Installed-Size: @SIZE@
+Homepage: https://github.com/L-K-M/Linksabbieger
+Depends: gnome-shell (>= 50), gjs, desktop-file-utils
+Description: choose which browser opens a link
+ Linksabbieger stands in for the default browser. When an app opens a link, it
+ shows your browsers in an overlay at the pointer, or opens the link right away
+ if one of your rules says where it belongs.

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Linksabbieger
+GenericName=Browser Chooser
+Comment=Choose which browser opens a link
+Icon=ch.lkmc.Linksabbieger
+Exec=gapplication launch ch.lkmc.Linksabbieger %U
+TryExec=@HANDLER@
+DBusActivatable=true
+StartupNotify=true
+Categories=GNOME;GTK;Network;WebBrowser;
+Keywords=link;url;browser;default;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;x-scheme-handler/x-linksabbieger;

@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=ch.lkmc.Linksabbieger
+Exec=/usr/bin/gjs -m @HANDLER@
