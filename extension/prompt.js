@@ -335,10 +335,11 @@ class LinksabbiegerPrompt extends St.Widget {
         const [, tilesWidth] = this._rows.get_preferred_width(-1);
         const width = Math.min(Math.max(tilesWidth + 2 * side, MIN_WIDTH * scale), area.width - 2 * margin);
         const height = Math.min(this._box.get_preferred_height(width)[1], area.height - 2 * margin);
-        const [, , tileWidth, tileHeight] = this._tiles[0].get_preferred_size();
+        const [, tileWidth] = this._tiles[0].get_preferred_width(-1);
+        const [, rowHeight] = this._tiles[0].get_parent().get_preferred_height(-1);
         return [
             {pointer: this._anchor.x, inset: side + tileWidth / 2, size: width, start: area.x + margin, end: area.x + area.width - margin},
-            {pointer: this._anchor.y, inset: top + tileHeight / 2, size: height, start: area.y + margin, end: area.y + area.height - margin},
+            {pointer: this._anchor.y, inset: top + rowHeight / 2, size: height, start: area.y + margin, end: area.y + area.height - margin},
         ];
     }
 
@@ -359,7 +360,9 @@ class LinksabbiegerPrompt extends St.Widget {
             this._tiles.forEach(tile => tile.set_text_direction(direction));
         }
 
-        this._isAtBottom = place(down, true).miss < place(down, false).miss;
+        // Many browsers with large text can fill the screen. Then the top is what stays visible.
+        const isFull = down.size === down.end - down.start;
+        this._isAtBottom = !isFull && place(down, true).miss < place(down, false).miss;
         if (this._isAtBottom) {
             this._box.set_child_above_sibling(this._rows, null);
             this._rows.get_children().forEach(row => this._rows.set_child_below_sibling(row, null));
