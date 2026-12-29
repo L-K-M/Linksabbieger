@@ -143,13 +143,15 @@ test('reads damaged settings without failing', () => {
         assert.deepEqual(readRules(JSON.stringify([{...rule, ...change}, rule])), [rule], JSON.stringify(change));
 });
 
-test('asks when only a newer version understands a rule', () => {
+test('never opens a browser by a rule that only a newer version understands', () => {
     // After an update the Shell runs the old code until the next login, but the settings window is new at once.
     const known = {test: 'site', op: 'is', value: 'github.com'};
     const newer = [
         {when: [{test: 'weather', op: 'is', value: 'sunny'}]},
-        {when: [{test: 'site', op: 'sounds-like', value: 'github.com'}]},
+        {when: [{...known, op: 'sounds-like'}]},
+        {when: [{...known, except: 'github.com/acme'}]},
         ...['kind', 'short'].flatMap(test => ['is', 'is-not'].map(op => ({when: [{test, op, value: 'new'}]}))),
+        {when: [known], until: '2027-01-01'},
         {when: [known], then: {do: 'print', browsers: ['work']}},
     ];
     const cases = [...newer.flatMap(change => ['all', 'any', 'none'].map(match => ({match, ...change}))), {match: 'most', when: [known]}];

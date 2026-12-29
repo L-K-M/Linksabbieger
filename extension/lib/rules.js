@@ -30,9 +30,15 @@ export const ACTIONS = ['ask', 'ask-running', 'favourite', 'running', 'default',
 /** Methods of x-linksabbieger links that skip the rules. Rules can test for any other. */
 const DIRECT_METHODS = ['ask', 'ask-running', 'favourite', 'running'];
 
-/** Reads the stored rules. */
+/**
+ * Reads the stored rules. One with anything in it that this version doesn't know
+ * is left out, because half a rule could open the wrong browser.
+ */
 export function readRules(json) {
-    return readList(json, ({name, enabled, match = 'all', when, then}) => then && MATCHES.includes(match) && when.every(({test, op}) => TESTS[test].includes(op)) && {
+    const isKnown = ({test, op, value, ...unknown}) =>
+        TESTS[test].includes(op) && (VALUES[test]?.includes(value) ?? true) && !Object.keys(unknown).length;
+    return readList(json, ({name, enabled, match = 'all', when, then, ...unknown}) =>
+        then && MATCHES.includes(match) && when.every(isKnown) && !Object.keys(unknown).length && {
         name: String(name ?? ''),
         enabled: enabled !== false,
         match,
@@ -128,9 +134,8 @@ export function onSite(link, sites, toAscii) {
 
 /**
  * Whether a condition holds: true, false, or null if that can't be known. An
- * unfinished condition has no value, a newer version may have stored one that
- * this version doesn't know, and outside the Shell nobody knows which app is in
- * front or which keys are held.
+ * unfinished condition has no value, and outside the Shell nobody knows which
+ * app is in front or which keys are held.
  */
 function holds({test, op, value}, link, context) {
     if (op === 'is-not') {
@@ -140,8 +145,6 @@ function holds({test, op, value}, link, context) {
 
     // "No keys" is the only value that is complete although it is empty.
     if (value === '' && test !== 'keys')
-        return null;
-    if (VALUES[test]?.includes(value) === false)
         return null;
 
     switch (test) {
