@@ -18,6 +18,12 @@ export const TESTS = {
     method: ['is', 'is-not'],
 };
 
+/** All values that these conditions can have. */
+const VALUES = {kind: ['file', 'web'], short: ['yes', 'no']};
+
+/** How many of its conditions a rule needs. */
+export const MATCHES = ['all', 'any', 'none'];
+
 /** What can happen to a link. The last two come with a list of browsers. */
 export const ACTIONS = ['ask', 'ask-running', 'favourite', 'running', 'default', 'open', 'ask-these'];
 
@@ -26,10 +32,10 @@ const DIRECT_METHODS = ['ask', 'ask-running', 'favourite', 'running'];
 
 /** Reads the stored rules. */
 export function readRules(json) {
-    return readList(json, ({name, enabled, match, when, then}) => then && when.every(({test, op}) => TESTS[test].includes(op)) && {
+    return readList(json, ({name, enabled, match = 'all', when, then}) => then && MATCHES.includes(match) && when.every(({test, op}) => TESTS[test].includes(op)) && {
         name: String(name ?? ''),
         enabled: enabled !== false,
-        match: ['any', 'none'].includes(match) ? match : 'all',
+        match,
         when: when.map(({test, op, value}) => ({test, op, value: String(value ?? '')})),
         then: readAction(then),
     });
@@ -122,8 +128,9 @@ export function onSite(link, sites, toAscii) {
 
 /**
  * Whether a condition holds: true, false, or null if that can't be known. An
- * unfinished condition has no value, and outside the Shell nobody knows which
- * app is in front or which keys are held.
+ * unfinished condition has no value, a newer version may have stored one that
+ * this version doesn't know, and outside the Shell nobody knows which app is in
+ * front or which keys are held.
  */
 function holds({test, op, value}, link, context) {
     if (op === 'is-not') {
@@ -133,6 +140,8 @@ function holds({test, op, value}, link, context) {
 
     // "No keys" is the only value that is complete although it is empty.
     if (value === '' && test !== 'keys')
+        return null;
+    if (VALUES[test]?.includes(value) === false)
         return null;
 
     switch (test) {
