@@ -149,9 +149,12 @@ async function run() {
 
     await test('says what is missing and offers a button for it', async () => {
         const banner = [...walk(window)].find(widget => widget instanceof Adw.Banner);
+        const until = async condition => {
+            for (let i = 0; i < 500 && !condition(); i++)
+                await settle(10);
+        };
         const says = async text => {
-            for (let i = 0; i < 50 && !(banner.revealed && banner.title.includes(text)); i++)
-                await settle(100);
+            await until(() => banner.revealed && banner.title.includes(text));
             equal([banner.revealed, banner.title.includes(text)], [true, true]);
         };
         await says('switched off');
@@ -159,8 +162,8 @@ async function run() {
         banner.emit('button-clicked');
         await says('not through Linksabbieger');
         equal(banner.button_label, 'Make Default');
-        banner.emit('button-clicked');
-        await settle(500);
+        banner.emit('button-clicked'); // The extension may still be loading.
+        await until(() => !banner.revealed);
         equal(banner.revealed, false);
     });
 
