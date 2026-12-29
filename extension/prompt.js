@@ -135,8 +135,9 @@ class LinksabbiegerPrompt extends St.Widget {
 
         this._tiles = browsers.map((browser, i) =>
             new Tile(browser, {number: i + 1, isRunning: runningApps.has(browser.app), iconSize, showName, width}));
-        const fitting = Math.floor(this._getArea().width / ((width + 20) * scale));
-        const columns = Math.max(1, Math.min(MAX_COLUMNS, fitting));
+        // The others have to fit on one side of the favourite, even if the pointer is in the middle of the screen.
+        const beside = Math.floor(this._getArea().width / 2 / ((width + 20) * scale));
+        const columns = Math.min(MAX_COLUMNS, 1 + beside);
         this._rows = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL});
         for (let i = 0; i < this._tiles.length; i += columns) {
             const row = new St.BoxLayout();
@@ -238,8 +239,8 @@ class LinksabbiegerPrompt extends St.Widget {
         this.add_action_full('keys', Clutter.EventPhase.CAPTURE, keys);
 
         // One mark for mouse and keyboard. It follows the pointer only once that
-        // moves: near the edge of the screen the overlay opens with another
-        // browser than the favourite below it.
+        // moves: the next of several links opens the overlay at the same place,
+        // with the browser below the pointer that was chosen for the last one.
         const motion = new Clutter.MotionController();
         motion.connect('motion', (_, sprite) => {
             const {x, y} = sprite.get_coords();
@@ -298,6 +299,7 @@ class LinksabbiegerPrompt extends St.Widget {
         // Addresses are never written from right to left. This has to wait until
         // here, because actors take on the direction of their parent.
         this._texts?.set_text_direction(Clutter.TextDirection.LTR);
+        this._turnAround();
         this._grab = Main.pushModal(this, {actionMode: Shell.ActionMode.POPUP});
         this._tiles[0].grab_key_focus();
         this.opacity = 0;
@@ -323,31 +325,72 @@ class LinksabbiegerPrompt extends St.Widget {
         return this._area;
     }
 
-    /** Puts the first browser below the pointer, as far as the screen allows. */
+    /** What place() needs to know, across the screen and down. */
+    _measure() {
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const margin = MARGIN * scale;
+        const area = this._getArea();
+        const theme = this._box.get_theme_node();
+        const [side, top] = [St.Side.LEFT, St.Side.TOP].map(edge => theme.get_padding(edge) + theme.get_border_width(edge));
+        const [, tilesWidth] = this._rows.get_preferred_width(-1);
+        const width = Math.min(Math.max(tilesWidth + 2 * side, MIN_WIDTH * scale), area.width - 2 * margin);
+        const height = Math.min(this._box.get_preferred_height(width)[1], area.height - 2 * margin);
+        const [, , tileWidth, tileHeight] = this._tiles[0].get_preferred_size();
+        return [
+            {pointer: this._anchor.x, inset: side + tileWidth / 2, size: width, start: area.x + margin, end: area.x + area.width - margin},
+            {pointer: this._anchor.y, inset: top + tileHeight / 2, size: height, start: area.y + margin, end: area.y + area.height - margin},
+        ];
+    }
+
+    /**
+     * Moves the favourite to the other end if there's no room for the rest beside
+     * or below the pointer. Without that, another browser would come to lie below
+     * the pointer, and a second click would open the link there.
+     */
+    _turnAround() {
+        const [across, down] = this._measure();
+        const {LTR, RTL} = Clutter.TextDirection;
+        const direction = this.get_text_direction();
+        const isRtl = direction === RTL;
+        const isTurned = place(across, !isRtl).miss < place(across, isRtl).miss;
+        this._isAtRight = isRtl !== isTurned;
+        if (isTurned) {
+            this._rows.set_text_direction(isRtl ? LTR : RTL);
+            this._tiles.forEach(tile => tile.set_text_direction(direction));
+        }
+
+        this._isAtBottom = place(down, true).miss < place(down, false).miss;
+        if (this._isAtBottom) {
+            this._box.set_child_above_sibling(this._rows, null);
+            this._rows.get_children().forEach(row => this._rows.set_child_below_sibling(row, null));
+        }
+    }
+
     vfunc_allocate(box) {
         this.set_allocation(box);
-
-        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const {x, y, width, height} = this._getArea();
-        const margin = MARGIN * scale;
-        const theme = this._box.get_theme_node();
-        const left = theme.get_padding(St.Side.LEFT) + theme.get_border_width(St.Side.LEFT);
-        const right = theme.get_padding(St.Side.RIGHT) + theme.get_border_width(St.Side.RIGHT);
-        const top = theme.get_padding(St.Side.TOP) + theme.get_border_width(St.Side.TOP);
-        const [, tilesWidth] = this._rows.get_preferred_width(-1);
-        const boxWidth = Math.min(Math.max(tilesWidth + left + right, MIN_WIDTH * scale), width - 2 * margin);
-        const boxHeight = Math.min(this._box.get_preferred_height(boxWidth)[1], height - 2 * margin);
-
-        const [, , tileWidth, tileHeight] = this._tiles[0].get_preferred_size();
-        const isRtl = this.get_text_direction() === Clutter.TextDirection.RTL;
-        const boxX = this._anchor.x - (isRtl ? boxWidth - right - tileWidth / 2 : left + tileWidth / 2);
-        const boxY = this._anchor.y - top - tileHeight / 2;
-        const place = (value, start, size, boxSize) =>
-            Math.round(Math.max(start + margin, Math.min(value, start + size - margin - boxSize)));
-
+        const [across, down] = this._measure();
         const child = new Clutter.ActorBox();
-        child.set_origin(place(boxX, x, width, boxWidth), place(boxY, y, height, boxHeight));
-        child.set_size(boxWidth, boxHeight);
+        child.set_origin(place(across, this._isAtRight).position, place(down, this._isAtBottom).position);
+        child.set_size(across.size, down.size);
         this._box.allocate(child);
     }
 });
+
+/**
+ * Places the overlay in one direction so that the favourite is below the pointer,
+ * as far as the screen allows.
+ *
+ * @param {object} room
+ * @param {number} room.pointer
+ * @param {number} room.inset from the edge of the overlay to the middle of the favourite
+ * @param {number} room.size of the overlay
+ * @param {number} room.start of the space for it
+ * @param {number} room.end of that space
+ * @param {boolean} isAtEnd whether the favourite is at the end of the overlay instead of the start
+ * @returns {{position: number, miss: number}} `miss` is the distance between favourite and pointer
+ */
+function place({pointer, inset, size, start, end}, isAtEnd) {
+    const wanted = isAtEnd ? pointer + inset - size : pointer - inset;
+    const position = Math.round(Math.max(start, Math.min(wanted, end - size)));
+    return {position, miss: Math.abs(position - wanted)};
+}

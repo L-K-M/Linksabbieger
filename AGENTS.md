@@ -56,6 +56,7 @@ For a release, give the entry in `CHANGELOG.md` a version and a date and merge t
 - IDs of browser entries come from the app and its arguments, so rules find a browser again that was removed and added later. Don't change how they're made.
 - The app's ID stays `ch.lkmc.Linksabbieger`. The setting for the default browser contains it, so with another one links would open somewhere else after an update.
 - Calls through `x-linksabbieger://` may only contain web addresses. Any page can offer such a link.
+- The favourite is below the pointer when the overlay opens, so a second click opens the link there. Near the right and the lower edge of the screen the overlay turns around for that, see `_turnAround()`.
 - The overlay must not become a window, and it stays below dialogs of the system. It waits while anything else has the keyboard, such as a dialog, the window switcher or the screenshot tool. It closes menus in the panel, which would cover it: a link in a notification leaves the calendar open.
 - A remembered choice goes to the place in the rules where the link is decided while no key is held, see `remember()`. The rules further up go on working, such as one that asks while Shift is held.
 - Questions that wait for an answer survive `disable()`, and so do links that wait for a browser. The Shell switches extensions off when the screen gets locked, and for a moment also when another extension is switched off.
