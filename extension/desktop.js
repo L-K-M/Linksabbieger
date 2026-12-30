@@ -36,15 +36,19 @@ const INTERFACE = `
   </interface>
 </node>`;
 
+/** Only one, and it stays for good. See "Traps" in AGENTS.md. */
+let info = null;
+
 /**
  * Takes the place of the application on the session bus.
  *
  * @param {object} app has methods as in the interface above
  * @param {Gio.BusNameOwnerFlags} flags
- * @returns {() => void} a function that ends it
+ * @returns {() => void} a function that ends it. Keep it, or the garbage collector does the same.
  */
 export function serve(app, flags) {
-    const object = Gio.DBusExportedObject.wrapJSObject(INTERFACE, app);
+    info ??= Gio.DBusInterfaceInfo.new_for_xml(INTERFACE);
+    const object = Gio.DBusExportedObject.wrapJSObject(info, app);
     object.export(Gio.DBus.session, OBJECT_PATH);
     const id = Gio.DBus.session.own_name(APP_ID, flags, null, null);
     return () => {
