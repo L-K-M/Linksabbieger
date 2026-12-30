@@ -99,13 +99,19 @@ test('knows every condition', () => {
 
 test('an address without a path is the same as one with a slash', () => {
     // Browsers add the slash, but apps pass on what somebody has typed.
-    for (const condition of [['is', 'https://github.com/'], ['is', 'https://github.com'], ['starts', 'https://github.com/'],
-        ['contains', 'github.com/'], ['ends', '.com/'], ['ends', '.com'], ['like', 'https://github.com/*'], ['like', '*.com'],
-        ['regex', 'https://github.com/.*'], ['regex', 'https://github.com']])
-        assert.ok(check(['url', ...condition], 'https://github.com'), condition.join(' '));
-    assert.ok(!check(['url', 'is-not', 'https://github.com/'], 'https://github.com'));
-    assert.ok(check(['url', 'starts', 'https://github.com/?q='], 'https://github.com?q=1'));
-    assert.ok(check(['url', 'is', 'https://github.com/#top'], 'https://github.com#top'));
+    for (const uri of ['https://github.com', 'https://github.com/', 'HTTPS://GitHub.com']) {
+        for (const condition of [['is', 'https://github.com/'], ['is', 'https://github.com'], ['starts', 'https://github.com/'],
+            ['contains', 'github.com/'], ['ends', '.com/'], ['ends', '.com'], ['like', 'https://github.com/*'], ['like', '*.com'],
+            ['regex', 'https://github.com/.*'], ['regex', 'https://github.com']])
+            assert.ok(check(['url', ...condition], uri), `${uri} ${condition.join(' ')}`);
+        assert.ok(!check(['url', 'is-not', 'https://github.com/'], uri), uri);
+        assert.ok(!check(['url', 'is-not', 'https://github.com'], uri), uri);
+    }
+    for (const [link, value] of [['https://github.com?q=1', 'https://github.com/?q=1'], ['https://github.com#top', 'https://github.com/#top']]) {
+        assert.ok(check(['url', 'is', value], link));
+        assert.ok(check(['url', 'is', link], value));
+        assert.ok(!check(['url', 'is-not', link], value));
+    }
 
     // Further down, it could be another page.
     assert.ok(!check(['url', 'starts', 'https://github.com/acme/'], 'https://github.com/acme'));

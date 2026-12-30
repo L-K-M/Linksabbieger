@@ -1,11 +1,10 @@
 /** The page with the rules, and the page that edits one. */
 
 import Adw from 'gi://Adw';
-import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 
-import {findApp, loadBrowsers} from '../desktop.js';
+import {findApp, loadBrowsers, matchesRegex} from '../desktop.js';
 import {ACTION_NAMES, describeAction, describeConditions, isFinished, KEY_NAMES, OP_NAMES, TEST_NAMES} from '../lib/describe.js';
 import {ACTIONS, MATCHES, readOtherwise, readRules, TESTS} from '../lib/rules.js';
 import {appIcon, button, chooseApp, makeMovable, nameForReaders, StoredList} from './widgets.js';
@@ -351,7 +350,7 @@ class LinksabbiegerConditionRow extends Adw.PreferencesRow {
                 input_purpose: Gtk.InputPurpose.URL,
             }));
             const check = () => {
-                const isBroken = op === 'regex' && !isRegex(entry.text);
+                const isBroken = op === 'regex' && matchesRegex(entry.text, '') === null;
                 entry.css_classes = isBroken ? ['error'] : [];
                 entry.tooltip_text = isBroken ? 'This is not a valid regular expression' : null;
             };
@@ -372,12 +371,4 @@ function dropDown(name, choices, selected, onSelected) {
     widget.valign = Gtk.Align.CENTER;
     widget.connect('notify::selected', () => onSelected(widget.selected));
     return widget;
-}
-
-function isRegex(pattern) {
-    try {
-        return GLib.Regex.new(pattern, 0, 0) !== null;
-    } catch {
-        return false;
-    }
 }

@@ -157,7 +157,7 @@ function holds({test, op, value}, link, context) {
     case 'site':
         return onSite(link, value, context.toAscii);
     case 'url':
-        return compareAddress(op, link.uri, value, context) || compareAddress(op, withSlash(link.uri), value, context);
+        return compareAddress(op, link.uri, value, context);
     case 'kind':
         return (link.scheme === 'file') === (value === 'file');
     case 'short':
@@ -175,23 +175,24 @@ function holds({test, op, value}, link, context) {
     }
 }
 
-/** Browsers open https://example.org as https://example.org/, but not every app passes it on like that. */
-function withSlash(address) {
-    return address.replace(/^(https?:\/\/[^/\\?#]+)(?=[?#]|$)/i, '$1/');
-}
-
 function compareAddress(op, address, value, context) {
-    if (op === 'regex')
-        return context.regex(value, address);
+    // Browsers open https://example.org as https://example.org/, and apps pass
+    // on either. So an address without a path counts in both spellings.
+    const [, site, rest] = /^(https?:\/\/[^/\\?#]+)\/?($|[?#].*)/is.exec(address) ?? [];
+    const spellings = site ? [`${site}/${rest}`, site + rest] : [address];
+    if (op === 'regex') {
+        const results = spellings.map(spelling => context.regex(value, spelling));
+        return results.includes(null) ? null : results.includes(true);
+    }
 
-    const a = address.toLowerCase(), b = value.toLowerCase();
-    return {
+    const b = value.toLowerCase();
+    return spellings.map(spelling => spelling.toLowerCase()).some(a => ({
         is: () => a === b || a === `${b}/`,
         contains: () => a.includes(b),
         starts: () => a.startsWith(b),
         ends: () => a.endsWith(b),
         like: () => like(a, b),
-    }[op]();
+    })[op]());
 }
 
 /** Whether a rule applies to a link. A rule without conditions never does. */
