@@ -98,6 +98,7 @@ const app = {
 };
 
 // The extension takes the name over as soon as it runs again. Links that wait here still get opened.
-serve(app, Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT);
+const stop = serve(app, Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT);
 stayAwhile();
 loop.run();
+stop();

@@ -791,6 +791,17 @@ await test('keeps a link that comes just when the screen gets locked', async () 
     equal(await opened(1), ['Alder https://late.example/']);
 });
 
+await test('still gets links after the screen was locked many times', async () => {
+    for (let i = 0; i < 50; i++) {
+        evaluate(`Main.sessionMode.pushMode('unlock-dialog'); return true`);
+        await until(() => !isServing(), 'the extension to stop');
+        evaluate('imports.system.gc(); return true'); // clears away what the extension had on the bus
+        evaluate(`Main.sessionMode.popMode('unlock-dialog'); return true`);
+        await until(isServing, 'the extension to start');
+        open(); // without a link, but the call has to arrive
+    }
+});
+
 shell.force_exit();
 print(failures ? `${failures} failed` : 'All passed');
 imports.system.exit(failures ? 1 : 0);
