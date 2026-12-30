@@ -96,7 +96,13 @@ export function loadConfig(settings) {
 
 /** For decide(). GLib's expressions give up on hostile addresses; JavaScript's would hang the desktop. */
 export function matchesRegex(pattern, text) {
-    return GLib.Regex.match_simple(`^(?:${pattern})$`, text, GLib.RegexCompileFlags.CASELESS | GLib.RegexCompileFlags.DOLLAR_ENDONLY, 0);
+    let regex;
+    try {
+        regex = GLib.Regex.new(`^(?:${pattern})$`, GLib.RegexCompileFlags.CASELESS | GLib.RegexCompileFlags.DOLLAR_ENDONLY, 0);
+    } catch {
+        return null;
+    }
+    return regex.match(text, 0)[0];
 }
 
 /**

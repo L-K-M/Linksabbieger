@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {ACTION_NAMES, describeAction, describeCondition, describeConditions, isFinished, OP_NAMES, TEST_NAMES} from '../extension/lib/describe.js';
-import {ACTIONS, TESTS} from '../extension/lib/rules.js';
+import {parseLink} from '../extension/lib/links.js';
+import {ACTIONS, applies, TESTS} from '../extension/lib/rules.js';
 
 const appName = id => ({'mail.desktop': 'Mail'})[id] ?? id;
 const say = (name, op, value) => describeCondition({test: name, op, value}, appName);
@@ -58,4 +59,19 @@ test('knows when a rule is unfinished', () => {
     assert.ok(isFinished({match: 'any', when: [done, open]}));
     assert.ok(!isFinished({match: 'none', when: [done, open]}));
     assert.ok(!isFinished({match: 'all', when: []}));
+});
+
+test('a rule that the settings call unfinished never applies', () => {
+    const link = parseLink('https://a.example/'), context = {app: 'mail.desktop', keys: '', running: 1, regex: () => true};
+    for (const [name, ops] of Object.entries(TESTS)) {
+        for (const op of ops) {
+            for (const value of ['', ' ', ',', ' ; ', '*.', 'http://']) {
+                for (const match of ['all', 'any', 'none']) {
+                    const rule = {match, when: [{test: name, op, value}]};
+                    assert.ok(isFinished(rule) || !applies(rule, link, context), `${match} ${name} ${op} "${value}"`);
+                }
+            }
+        }
+    }
+    assert.equal(say('site', 'is-not', ' , '), 'Site is not …');
 });

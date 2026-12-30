@@ -4,6 +4,8 @@
  * This module knows nothing about GNOME, so the tests run it with Node.
  */
 
+import {isComplete} from './rules.js';
+
 export const TEST_NAMES = {
     site: 'Site',
     url: 'Address',
@@ -38,11 +40,6 @@ export const ACTION_NAMES = {
 };
 
 export const KEY_NAMES = {ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', super: 'Super'};
-
-/** Whether a condition says enough to be checked. */
-function isComplete({test, value}) {
-    return test === 'keys' || value.trim() !== '';
-}
 
 /** Whether a rule has the conditions it needs to ever apply. */
 export function isFinished({match, when}) {

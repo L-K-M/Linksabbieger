@@ -97,6 +97,28 @@ test('knows every condition', () => {
     assert.ok(!check(['method', 'is', 'work']));
 });
 
+test('an address without a path is the same as one with a slash', () => {
+    // Browsers add the slash, but apps pass on what somebody has typed.
+    for (const uri of ['https://github.com', 'https://github.com/', 'HTTPS://GitHub.com']) {
+        for (const condition of [['is', 'https://github.com/'], ['is', 'https://github.com'], ['starts', 'https://github.com/'],
+            ['contains', 'github.com/'], ['ends', '.com/'], ['ends', '.com'], ['like', 'https://github.com/*'], ['like', '*.com'],
+            ['regex', 'https://github.com/.*'], ['regex', 'https://github.com']])
+            assert.ok(check(['url', ...condition], uri), `${uri} ${condition.join(' ')}`);
+        assert.ok(!check(['url', 'is-not', 'https://github.com/'], uri), uri);
+        assert.ok(!check(['url', 'is-not', 'https://github.com'], uri), uri);
+    }
+    for (const [link, value] of [['https://github.com?q=1', 'https://github.com/?q=1'], ['https://github.com#top', 'https://github.com/#top']]) {
+        assert.ok(check(['url', 'is', value], link));
+        assert.ok(check(['url', 'is', link], value));
+        assert.ok(!check(['url', 'is-not', link], value));
+    }
+
+    // Further down, it could be another page.
+    assert.ok(!check(['url', 'starts', 'https://github.com/acme/'], 'https://github.com/acme'));
+    assert.ok(!check(['url', 'ends', '/'], 'https://github.com/?next=acme'));
+    assert.ok(!check(['url', 'ends', '/'], 'file:///a.html'));
+});
+
 test('combines conditions', () => {
     const yes = ['site', 'is', 'github.com'], no = ['site', 'is', 'example.org'];
     const combined = (match, ...conditions) => applies(rule(conditions, match), link('https://github.com/'), context);
@@ -116,6 +138,16 @@ test('a rule that is unfinished or can not be checked never applies', () => {
         assert.ok(!combined(match, [unfinished]), match);
         assert.ok(!combined(match, [['site', 'is-not', '']]), match);
         assert.ok(!combined(match, [['running', 'is', 'two']]), match);
+
+        // Nobody sees a blank value in the settings, and none of these is a site.
+        for (const op of ['is', 'is-not']) {
+            for (const [name, value] of [['site', ' '], ['site', ' , ;'], ['site', 'https://'], ['site', '*.'], ['app', ' '], ['method', ' '], ['running', ' ']])
+                assert.ok(!combined(match, [[name, op, value]]), `${match} ${name} ${op} "${value}"`);
+        }
+        assert.ok(!combined(match, [['url', 'contains', ' ']]), match);
+
+        // GLib can't read this expression.
+        assert.ok(!combined(match, [['url', 'regex', '(']], {...context, regex: () => null}), match);
     }
     assert.ok(!combined('all', [yes, unfinished]));
     assert.ok(combined('any', [yes, unfinished]));
