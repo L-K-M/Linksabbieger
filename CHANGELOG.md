@@ -2,6 +2,13 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- A rule with "is not" or "None of" applied to every link if a value was blank, contained no site or was an expression that nobody can read. All links then opened in its browser, although the settings called the rule unfinished. Such a rule never applies now.
+- For rules about the address, `https://example.org` and `https://example.org/` are the same, whichever of them an app passes on.
+
 ## [0.1.1] - 2026-12-30
 
 ### Fixed

@@ -13,6 +13,7 @@ const root = Gio.File.new_for_path(GLib.getenv('EXTENSION'));
 const {BrowsersPage} = await import(root.resolve_relative_path('prefs/browsers.js').get_uri());
 const {RulesPage} = await import(root.resolve_relative_path('prefs/rules.js').get_uri());
 const {OverlayPage} = await import(root.resolve_relative_path('prefs/overlay.js').get_uri());
+const {matchesRegex} = await import(root.resolve_relative_path('desktop.js').get_uri());
 
 if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory')
     throw new Error('Set GSETTINGS_BACKEND=memory, or this test overwrites your settings.');
@@ -120,6 +121,10 @@ async function test(name, body) {
 const names = () => stored('browsers').map(({name}) => name).join();
 
 async function run() {
+    await test('knows which expressions it can not read', () => {
+        equal(['https://.*', 'https://', '('].map(pattern => matchesRegex(pattern, 'HTTPS://a.example/')), [true, false, null]);
+    });
+
     await test('moves browsers', async () => {
         await menu('Alpha', 'movedown');
         equal(names(), 'Beta,Alpha,Gamma');

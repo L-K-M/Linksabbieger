@@ -110,16 +110,17 @@ export function like(text, pattern) {
     return p === pattern.length;
 }
 
-/**
- * Whether the link belongs to one of the sites in a list such as
- * "example.org, github.com/work". Subdomains and deeper paths belong to them too.
- */
+/** The addresses in a list of sites such as "example.org, github.com/work". */
+function readSites(sites) {
+    return sites.split(/[\s,;]+/)
+        .map(entry => entry.replace(/^(\w+:\/\/)?(\*\.)?/, ''))
+        .filter(address => parseLink(`https://${address}`));
+}
+
+/** Whether the link belongs to one of the sites in a list. Subdomains and deeper paths belong to them too. */
 export function onSite(link, sites, toAscii) {
-    return sites.split(/[\s,;]+/).some(entry => {
-        const address = entry.replace(/^(\w+:\/\/)?(\*\.)?/, '');
+    return readSites(sites).some(address => {
         const site = parseLink(`https://${address}`, toAscii);
-        if (!site)
-            return false;
 
         // 443 is no port of its own for https, but the user may have written it.
         const port = site.port || parseLink(`http://${address}`, toAscii).port;
@@ -132,10 +133,16 @@ export function onSite(link, sites, toAscii) {
     });
 }
 
+/** Whether a condition says enough to be checked. The settings call it unfinished otherwise. */
+export function isComplete({test, value}) {
+    // "No keys" is the only value that is complete although it is empty.
+    return test === 'keys' || (test === 'site' ? readSites(value).length > 0 : value.trim() !== '');
+}
+
 /**
  * Whether a condition holds: true, false, or null if that can't be known. An
- * unfinished condition has no value, and outside the Shell nobody knows which
- * app is in front or which keys are held.
+ * unfinished condition can't be checked, and outside the Shell nobody knows
+ * which app is in front or which keys are held.
  */
 function holds({test, op, value}, link, context) {
     if (op === 'is-not') {
@@ -143,15 +150,14 @@ function holds({test, op, value}, link, context) {
         return opposite === null ? null : !opposite;
     }
 
-    // "No keys" is the only value that is complete although it is empty.
-    if (value === '' && test !== 'keys')
+    if (!isComplete({test, value}))
         return null;
 
     switch (test) {
     case 'site':
         return onSite(link, value, context.toAscii);
     case 'url':
-        return compareAddress(op, link.uri, value, context);
+        return compareAddress(op, link.uri, value, context) || compareAddress(op, withSlash(link.uri), value, context);
     case 'kind':
         return (link.scheme === 'file') === (value === 'file');
     case 'short':
@@ -167,6 +173,11 @@ function holds({test, op, value}, link, context) {
     default: // app, keys
         return context[test] === undefined ? null : context[test] === value;
     }
+}
+
+/** Browsers open https://example.org as https://example.org/, but not every app passes it on like that. */
+function withSlash(address) {
+    return address.replace(/^(https?:\/\/[^/\\?#]+)(?=[?#]|$)/i, '$1/');
 }
 
 function compareAddress(op, address, value, context) {
@@ -206,7 +217,7 @@ export function applies(rule, link, context) {
  * @param {string} [context.keys] modifier keys held, for example "ctrl+shift"
  * @param {Set<string>} [context.runningApps] desktop file IDs of the browsers that are running
  * @param {string} [context.method] the method of an x-linksabbieger link
- * @param {(pattern: string, text: string) => boolean} context.regex
+ * @param {(pattern: string, text: string) => boolean|null} context.regex null if nobody can read the pattern
  * @param {(host: string) => string|null} [context.toAscii]
  * @returns {{ask: boolean, browsers: object[]}} the browsers to open, or to offer
  */
